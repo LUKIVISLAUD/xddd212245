@@ -1,6 +1,6 @@
 {
   "name": "Biblioteka gier",
-  "short_name": "Gry",
+  "short_name": "Biblioteka gier",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
@@ -18,5 +18,11 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "id": "./",
+  "description": "Twoja kolejka, gry w toku i ukończone tytuły.",
+  "categories": [
+    "entertainment",
+    "productivity"
   ]
 }
