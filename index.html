@@ -575,7 +575,7 @@ border-color .22s ease-out, box-shadow .30s ease-out;
         .platform-shortcut-btn[data-platform="Nintendo"][aria-pressed="true"] i, .platform-shortcut-btn[data-platform="Nintendo"][aria-pressed="true"] .nintendo-switch-mark { color:#ff5965; }
         .search-area { display:flex; align-items:center; justify-content:center; flex:0 0 auto; min-width:2.9rem; }
         .search-toggle { width:2.9rem; height:2.9rem; display:grid; place-items:center; flex:0 0 auto; border-radius:50%; border:1px solid rgba(var(--accent-rgb),.55); color:#fff; background:linear-gradient(145deg,rgba(var(--accent-rgb),.2),rgba(255,255,255,.045)); cursor:pointer; font-size:1rem; box-shadow:inset 0 1px 0 rgba(255,255,255,.1); transition:transform .25s ease,background .25s ease,box-shadow .25s ease; }
-        .search-toggle:hover { transform:scale(1.055); background:rgba(var(--accent-rgb),.25); box-shadow:0 0 22px rgba(var(--accent-rgb),.15); }
+        .search-toggle:hover {  background:rgba(var(--accent-rgb),.25); box-shadow:0 0 22px rgba(var(--accent-rgb),.15); }
         .search-container { display:none; position:relative; width:100%; max-width:none; min-width:0; flex:1 1 auto; }
 
         @keyframes menuReveal { from {opacity:0;transform:translateY(-5px) scale(.985)} to {opacity:1;transform:translateY(0) scale(1)} }
@@ -1499,6 +1499,15 @@ body #movingCardPreview.game-card{position:fixed!important;z-index:2147483646!im
 #movingCardPreview *{pointer-events:none!important}
 #movingCardPreview .card-overlay{display:none!important}
 
+.details-gallery-strip,.trailer-strip{scroll-padding-inline-start:.15rem}
+#searchToggle i{display:grid;place-items:center;line-height:1}
+#searchToggle:hover{border-color:rgba(var(--accent-rgb),.85)}
+.game-card.status-flight{z-index:18;pointer-events:none}
+#vSync:empty,#vWhen:empty{display:none}
+.game-grid .game-card:is(:hover,:focus-within) .card-platform-row,.game-grid .game-card:is(:hover,:focus-within) .card-overlay{backface-visibility:hidden}
+.game-grid .game-card .card-platform-row :is(.platform-badge,.release-countdown){display:inline-flex;align-items:center;line-height:1.25}
+.game-grid .game-card .card-platform-row .release-countdown span{line-height:inherit}
+
 </style>
 </head>
 <body>
@@ -2306,7 +2315,8 @@ if (!validSortModes.includes(value)) return;
             const menu = document.getElementById('settingsMenu');
             const button = document.getElementById('settingsToggle');
             const open = !menu.classList.contains('open');
-            menu.classList.toggle('open', open);
+menu.classList.toggle('open',open)
+resetSettingsView(menu)
             button.setAttribute('aria-expanded', String(open));
         };
         window.selectSettingsTab = (tab, event) => {
@@ -2323,10 +2333,17 @@ if (!validSortModes.includes(value)) return;
             appearanceTab.setAttribute("aria-selected", String(!notifications));
             notificationsTab.setAttribute("aria-selected", String(notifications));
         };
-        function closeSettingsMenu() {
+function resetSettingsView(menu){
+ if(!menu)return
+ menu.scrollTo({top:0,behavior:'instant'})
+ menu.querySelectorAll('details[open]').forEach(x=>x.open=false)
+ document.getElementById('profileMenu')?.scrollTo({top:0,behavior:'instant'})
+ if(document.getElementById('settingsTabAppearance'))selectSettingsTab('appearance')
+}
+function closeSettingsMenu() {
             const menu = document.getElementById('settingsMenu');
             const button = document.getElementById('settingsToggle');
-            if (menu) menu.classList.remove('open');
+if(menu?.classList.contains('open')){resetSettingsView(menu);menu.classList.remove('open')}
             if (button) button.setAttribute('aria-expanded', 'false');
         }
         window.selectDensity = (value, event) => {
@@ -3245,7 +3262,10 @@ const duplicate=vFind(pendingGame);if(duplicate){closeModal();jumpV(duplicate);r
         let galleryLightboxIndex = 0;
         let galleryLightboxTitle = '';
 
-        window.scrollMedia = (elementId, direction) => {
+function resetGameMedia(){
+ for(const id of ['detailsGallery','detailsTrailers'])document.getElementById(id).scrollTo({left:0,behavior:'instant'})
+}
+window.scrollMedia = (elementId, direction) => {
             const strip = document.getElementById(elementId);
             if (!strip) return;
             const firstCard = strip.querySelector('.details-gallery-card, .trailer-card');
@@ -3308,8 +3328,7 @@ vExtra(allGames().find(x=>x.id===game.id)||game);
                 galleryBox.appendChild(card);
             });
             document.getElementById('detailsGalleryEmpty').style.display = galleryImages.length ? 'none' : 'block';
-            galleryBox.scrollLeft = 0;
-            document.getElementById('detailsTrailers').scrollLeft = 0;
+
 
             // Nie osadzamy playera YouTube — error 153 wynika z wymagań referera osadzonego playera.
             // Karta z miniaturą otwiera film w YouTube, dzięki czemu nie pokazujemy błędu w modalu.
@@ -3362,11 +3381,11 @@ vExtra(allGames().find(x=>x.id===game.id)||game);
 modal.scrollTop=0;modal.firstElementChild.scrollTop=0;
             lockBackgroundScroll();
             modal.classList.remove('modal-closing', 'modal-opening');
-            modal.style.display = 'flex';
+modal.style.display='flex';resetGameMedia()
             // Wymuszamy osobną klatkę animacji, aby otwieranie było widocznie płynne.
             void modal.offsetWidth;
             requestAnimationFrame(() => {
-                if (modal.dataset.activeGame === `${type}:${id}` && modal.style.display === 'flex') modal.classList.add('modal-opening');
+                if (modal.dataset.activeGame === `${type}:${id}` && modal.style.display === 'flex') {resetGameMedia();modal.classList.add('modal-opening')}
             });
 
 relatedV(game)
@@ -3381,7 +3400,7 @@ endRelated();clearTimeout(detailsCloseTimer);
             modal.dataset.activeGame = '';
             detailsCloseTimer = setTimeout(() => {
                 if (!modal.classList.contains('modal-closing')) return;
-                modal.style.display = 'none';
+                resetGameMedia();modal.style.display = 'none';
                 modal.classList.remove('modal-closing');
                 unlockBackgroundScroll();
                 detailsCloseTimer = null;
@@ -3399,19 +3418,65 @@ endRelated();clearTimeout(detailsCloseTimer);
             saveOnly();
         };
 
-        // Pomocnicza funkcja do płynnego wygaszania karty przed zmianą w stanie
-        function animateCardExit(cardId, callback) {
-            const cardEl = document.querySelector(`[data-id="${cardId}"]`);
-            if (cardEl) {
-                cardEl.classList.add('card-leaving');
-                setTimeout(() => {
-                    renderWithTransition(callback);
-                }, 220); // Dyskretne opóźnienie 220ms dla płynnego animowania
-            } else {
-                renderWithTransition(callback);
-            }
-        }
-
+// Podczas zmian statusu zachowujemy karty, obrazy i ich obsługę zdarzeń.
+function motionEnabled(){
+ return document.body.dataset.cardMotion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function runEntrance(card,index){
+ if(!motionEnabled()||index>23)return
+ const animation=card.animate([{opacity:0,transform:'translateY(25px) scale(.95)'},{opacity:1,transform:'none'}],
+ {duration:450,delay:Math.min(index,14)*40,fill:'backwards',easing:'cubic-bezier(.2,.8,.2,1)'})
+ card._entrance=animation
+ animation.onfinish=animation.oncancel=()=>{if(card._entrance===animation)card._entrance=null}
+}
+function moveStatusCard(id,change){
+ const gridCards=Array.from(document.querySelectorAll('.game-grid > .game-card'))
+ const card=gridCards.find(el=>el.dataset.id===String(id))
+ if(!card||bulkActive){change();render();return}
+ card._entrance?.cancel()
+ const animate=motionEnabled()
+ const from=animate?gridCards.map(el=>el.getBoundingClientRect()):[]
+ change()
+ const dest=['toPlay','playing','completed'].find(k=>state[k].some(g=>String(g.id)===String(id)))
+ if(dest===card.dataset.type)return
+ if(!dest)card.remove()
+ else{
+  const grid=document.getElementById(dest+'Grid')
+  const filter=document.getElementById('platformFilter').value
+  const sorted=sortGames(state[dest].filter(g=>matchesPlatformFilter(g,filter)))
+  const idx=sorted.findIndex(g=>String(g.id)===String(id))
+  if(idx<0){render();return}
+  const template=document.createElement('template')
+  template.innerHTML=cardMarkup(sorted[idx],idx,dest).trim()
+  const next=template.content.firstElementChild
+  card.dataset.type=dest
+  card.setAttribute('onclick',next.getAttribute('onclick'))
+  for(const selector of ['.card-overlay','.game-info'])card.querySelector(selector).replaceWith(next.querySelector(selector))
+  card.querySelector('.vbadge')?.remove()
+  if(grid.moveBefore)grid.moveBefore(card,grid.children[idx]||null)
+  else grid.insertBefore(card,grid.children[idx]||null)
+ }
+ document.getElementById('playingEmpty')?.classList.toggle('visible',!document.getElementById('playingGrid').childElementCount)
+ updateStats()
+ if(dest==='toPlay')paintEvents([card])
+ if(!animate)return
+ for(const el of gridCards)if(el._slide){el._slide.cancel();el._slide=null;el.classList.remove('status-flight')}
+ const to=gridCards.map(el=>el.getBoundingClientRect())
+ gridCards.forEach((el,i)=>{
+  const a=from[i],b=to[i]
+  if(!el.isConnected||!b.width||(!a.width&&!a.height))return
+  const dx=a.left-b.left,dy=a.top-b.top
+  if(Math.abs(dx)+Math.abs(dy)<.5)return
+  if((a.bottom<0||a.top>innerHeight)&&(b.bottom<0||b.top>innerHeight))return
+  const moving=el===card
+  const max=innerHeight+b.height
+  const y=Math.max(-max,Math.min(max,dy))
+  const slide=el.animate([{translate:dx+'px '+y+'px'},{translate:'0px 0px'}],{duration:moving?360:260,easing:'cubic-bezier(.22,.74,.23,1)'})
+  el._slide=slide
+  if(moving)el.classList.add('status-flight')
+  slide.onfinish=slide.oncancel=()=>{if(el._slide===slide){el._slide=null;el.classList.remove('status-flight')}}
+ })
+}
         // Pomocnicza funkcja dla View Transitions API (gładkie przesuwanie reszty kart)
         function renderWithTransition(callback) {
             if (callback) callback();
@@ -3427,7 +3492,7 @@ endRelated();clearTimeout(detailsCloseTimer);
         // Rozpoczęcie gry: przenosi kartę z kolejki i zapisuje prawdziwą datę oraz godzinę.
         window.moveToPlaying = (id, e) => {
             if (e) e.stopPropagation();
-            animateCardExit(id, () => {
+            moveStatusCard(id, () => {
                 const idx = state.toPlay.findIndex(g => g.id === id);
                 if (idx === -1) return;
                 const game = state.toPlay.splice(idx, 1)[0];
@@ -3445,7 +3510,7 @@ endRelated();clearTimeout(detailsCloseTimer);
             if (e) e.stopPropagation();
             const sourceType = state.toPlay.some(g => g.id === id) ? 'toPlay' : (state.playing.some(g => g.id === id) ? 'playing' : null);
             if (!sourceType) return;
-            animateCardExit(id, () => {
+            moveStatusCard(id, () => {
                 const idx = state[sourceType].findIndex(g => g.id === id);
                 if (idx === -1) return;
                 const game = state[sourceType].splice(idx, 1)[0];
@@ -3461,7 +3526,7 @@ game.v3CompletedAt=Date.now();
         // Przenoszenie z ukończonych do kolejki.
         window.moveToToPlay = (id, e) => {
             if (e) e.stopPropagation();
-            animateCardExit(id, () => {
+            moveStatusCard(id, () => {
                 const idx = state.completed.findIndex(g => g.id === id);
                 if (idx === -1) return;
                 const game = state.completed.splice(idx, 1)[0];
@@ -3479,7 +3544,7 @@ game.v3CompletedAt=Date.now();
         // Powrót z Aktualnie gram do kolejki z przywróceniem poprzedniej pozycji, jeśli jest znana.
         window.movePlayingToQueue = (id, e) => {
             if (e) e.stopPropagation();
-            animateCardExit(id, () => {
+            moveStatusCard(id, () => {
                 const idx = state.playing.findIndex(g => g.id === id);
                 if (idx === -1) return;
                 const game = state.playing.splice(idx, 1)[0];
@@ -3518,7 +3583,7 @@ game.v3CompletedAt=Date.now();
                 const delList = pendingDeleteList;
                 closeDeleteModal();
                 
-                animateCardExit(delId, () => {
+                moveStatusCard(delId, () => {
                     const list = Array.isArray(state[delList]) ? state[delList] : [];
                     const deletedIndex = list.findIndex(g => g.id === delId);
                     const deletedGame = deletedIndex >= 0 ? list[deletedIndex] : null;
@@ -3666,7 +3731,7 @@ const copy=[...list];
             d.x=event.clientX;d.y=event.clientY;
             if(!d.ghost){
                 if(Math.hypot(d.x-d.x0,d.y-d.y0)<6)return;
-                d.card._slide?.cancel();d.card.setPointerCapture(d.pointerId);
+                d.card._entrance?.cancel();d.card._slide?.cancel();d.card.setPointerCapture(d.pointerId);
                 const ghost=d.card.cloneNode(true);
                 ghost.removeAttribute('data-id');ghost.removeAttribute('data-type');
                 ghost.removeAttribute('style');ghost.removeAttribute('onclick');ghost.removeAttribute('draggable');
@@ -3717,7 +3782,7 @@ setTimeout(()=>document.removeEventListener('click',suppress,true),0)
             const motion=document.body.dataset.cardMotion!=='off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
             const before=motion?affected.map(el=>[el.offsetLeft,el.offsetTop]):[];
             source.classList.remove('dragging');
-            grid.insertBefore(source,from<to?target.nextSibling:target);
+            source._entrance?.cancel();const anchor=from<to?target.nextSibling:target;if(grid.moveBefore)grid.moveBefore(source,anchor);else grid.insertBefore(source,anchor);
             if(motion){
                 const after=affected.map(el=>[el.offsetLeft,el.offsetTop]);
                 const top=-grid.getBoundingClientRect().top, bottom=top+innerHeight, height=source.offsetHeight;
@@ -3818,12 +3883,7 @@ if(!manual || !reorderGrid(this,draggedCardId)) renderWithTransition();
             });
         }
 
-        function renderGrid(elementId, list, type) {
-            const platformFilter = document.getElementById('platformFilter').value;
-            const filtered = sortGames(list.filter(g => matchesPlatformFilter(g, platformFilter)));
-
-            const container = document.getElementById(elementId);
-            container.innerHTML = filtered.map((g, index) => {
+function cardMarkup(g,index,type){
                 const platformName = String(g.platform || '');
                 const pCls = platformName.includes('PlayStation')
                     ? 'badge-ps'
@@ -3833,9 +3893,7 @@ if(!manual || !reorderGrid(this,draggedCardId)) renderWithTransition();
                     ? g.screenshots[0]
                     : 'https://via.placeholder.com/600x800?text=Brak+Ok%C5%82adki');
 
-                const animStyle = triggerEntranceAnim
-                    ? `animation: staggeredCardEntrance 0.45s var(--bezier) backwards; animation-delay: ${Math.min(index,14) * 0.04}s;`
-                    : `animation: none;`;
+
                 const releaseTimestamp = Number(infoV(g).first_release_date || g.releaseDate || g.first_release_date || 0);
                 const releaseBadge = type === 'toPlay' && releaseTimestamp * 1000 > Date.now()
                     ? `<div class="release-countdown" data-release-date="${releaseTimestamp}" title="${safeText(releaseCountdownText(releaseTimestamp))}"><i class="fa-regular fa-calendar"></i><span>${safeText(releaseCountdownText(releaseTimestamp, true))}</span></div>`
@@ -3861,7 +3919,7 @@ if(!manual || !reorderGrid(this,draggedCardId)) renderWithTransition();
                 }
 
                 return `
-                <div class="game-card" data-id="${g.id}" data-type="${type}" draggable="false" onclick="openGameDetails('${g.id}', '${type}', event)" style="view-transition-name: card-${g.id}; ${animStyle}">
+                <div class="game-card" data-id="${g.id}" data-type="${type}" draggable="false" onclick="openGameDetails('${g.id}', '${type}', event)">
                     <div class="img-box">
                         <img src="${safeText(optimizeImg(imageUrl))}" class="main-img" alt="${safeText(g.name)}" loading="lazy" decoding="async" draggable="false">
                         <div class="card-overlay">
@@ -3876,11 +3934,17 @@ if(!manual || !reorderGrid(this,draggedCardId)) renderWithTransition();
                         <input type="text" class="note-input" placeholder="" value="${safeText(g.note || '').replace(/"/g, '&quot;')}" onchange="saveGameNote('${g.id}', '${type}', this)" onmousedown="event.stopPropagation()">
                     </div>
                 </div>`;
-            }).join('');
+}
+function renderGrid(elementId,list,type){
+ const filter=document.getElementById('platformFilter').value
+ const filtered=sortGames(list.filter(g=>matchesPlatformFilter(g,filter)))
+ const container=document.getElementById(elementId)
+ container.innerHTML=filtered.map((g,index)=>cardMarkup(g,index,type)).join('')
+
 
             // Podpinanie eventów drag & drop dla wyrenderowanych kart
             const cards = container.querySelectorAll('.game-card');
-            cards.forEach(card => {
+cards.forEach((card,index)=>{if(triggerEntranceAnim)runEntrance(card,index)
                 decorateBulkCard(card);
 card.addEventListener('pointerdown',beginPointerDrag);card.addEventListener('dragstart',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
             });
@@ -4092,7 +4156,7 @@ const vNode=(tag,cls='',str='')=>{let e=document.createElement(tag);e.className=
 function vBtn(text,action){let b=vNode('button','vBtn',text);b.type='button';b.onclick=e=>{e.stopPropagation();action(e)};return b}
 function syncV(status,time){
  syncState=status;if(time!==undefined)syncTime=time
- const dict={guest:['Zapis lokalny','Local storage'],load:['Łączenie…','Connecting…'],busy:['Zapisywanie…','Saving…'],ok:['Zapisano w chmurze','Saved to cloud'],error:['Błąd synchronizacji','Sync error'],conflict:['Nowsza wersja w chmurze','Newer cloud version'],full:['Błąd zapisu lokalnego','Local save failed']}
+ const dict={guest:['',''],load:['Łączenie…','Connecting…'],busy:['Zapisywanie…','Saving…'],ok:['Zapisano w chmurze','Saved to cloud'],error:['Błąd synchronizacji','Sync error'],conflict:['Nowsza wersja w chmurze','Newer cloud version'],full:['Błąd zapisu lokalnego','Local save failed']}
  V('vSync').textContent=(['ok','busy','load'].includes(status)?'☁  ':'')+L(...dict[status]);V('vSync').dataset.problem=['error','conflict','full'].includes(status)
  V('vWhen').textContent=syncTime?L('Ostatnia synchronizacja · ','Last sync · ')+new Date(syncTime).toLocaleString(appLanguage==='en'?'en-GB':'pl-PL',{dateStyle:'short',timeStyle:'short'}):''
  V('vRetry').hidden=!['error','conflict'].includes(status)
@@ -4106,7 +4170,7 @@ function jumpV(g){
  let last=scrollY,steady=0,t0=performance.now()
  card.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
  const done=()=>{steady=Math.abs(last-scrollY)<.6?steady+1:0;last=scrollY;if((performance.now()-t0<140||steady<4)&&performance.now()-t0<2500)return requestAnimationFrame(done)
- card.classList.remove('foundV');void card.offsetWidth;card.classList.add('foundV');clearTimeout(card._found);card._found=setTimeout(()=>card.classList.remove('foundV'),1900)}
+ card._entrance?.cancel();card.classList.remove('foundV');void card.offsetWidth;card.classList.add('foundV');clearTimeout(card._found);card._found=setTimeout(()=>card.classList.remove('foundV'),1900)}
  requestAnimationFrame(done)
 }
 function vImg(raw){
@@ -4196,9 +4260,9 @@ function eventsV(g){
 
  return out
 }
-function paintEvents(){
+function paintEvents(cards=document.querySelectorAll('.game-grid .game-card')){
  const by=new Map(allGames().map(g=>[String(g.id),g]))
- for(const c of document.querySelectorAll('.game-card')){
+for(const c of cards){
  const g=by.get(c.dataset.id);if(!g)continue
  c.querySelector('.vbadge')?.remove()
  const event=eventsV(g)[0];if(!event)continue
@@ -4304,7 +4368,7 @@ function renderProfile(x){
  el("profileSignedOut").hidden=on;el("profileSignedIn").hidden=!on;el("profileSignOutButton").hidden=!on;
  el("profileName").textContent=display;if(!on)setPhoto(null)
 }
-function closeMenu(){menu.classList.remove("open");toggle.setAttribute("aria-expanded","false")}
+function closeMenu(){closeSettingsMenu();menu.classList.remove("open");toggle.setAttribute("aria-expanded","false")}
 window.toggleProfileMenu=e=>{if(e)e.stopPropagation();const on=!menu.classList.contains("open");menu.classList.toggle("open",on);toggle.setAttribute("aria-expanded",String(on));menu.scrollTop=0};
 document.addEventListener("pointerdown",e=>{if(control&&!control.contains(e.target))closeMenu()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 async function signIn(){
