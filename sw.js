@@ -1,4 +1,4 @@
-const base=self.registration.scope, prefix='gry-orbita-'+base+'-',cacheName=prefix+'v4.0'
+const base=self.registration.scope, prefix='gry-orbita-'+base+'-',cacheName=prefix+'v9.0'
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['./offline.html','./manifest.webmanifest','./icon-192.png','./icon-512.png']))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheName)await caches.delete(k);await self.clients.claim()})()))
 self.addEventListener('fetch',e=>{
