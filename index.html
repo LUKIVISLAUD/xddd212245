@@ -1504,10 +1504,31 @@ body #movingCardPreview.game-card{position:fixed!important;z-index:2147483646!im
 #searchToggle:hover{border-color:rgba(var(--accent-rgb),.85)}
 .game-card.status-flight{z-index:18;pointer-events:none}
 #vSync:empty,#vWhen:empty{display:none}
-.game-grid .game-card:is(:hover,:focus-within) .card-platform-row,.game-grid .game-card:is(:hover,:focus-within) .card-overlay{backface-visibility:hidden}
+
 .game-grid .game-card .card-platform-row :is(.platform-badge,.release-countdown){display:inline-flex;align-items:center;line-height:1.25}
 .game-grid .game-card .card-platform-row .release-countdown span{line-height:inherit}
-
+/* Keep text on the original pixel grid while the frame expands. */
+.game-surface{display:contents}
+.game-grid .game-card::before{content:"";display:block;width:100%;aspect-ratio:3/4;pointer-events:none}
+body .game-grid .game-card[data-id]:not(.drag-over){overflow:visible;background:transparent!important;border-color:transparent!important}
+body .game-grid .game-card[data-id]:not(.drag-over):not(.picked):not(.foundV):not(.dragging){box-shadow:none!important}
+body .game-grid .game-card[data-id]:not(.drag-over):not(.dragging):hover{transform:none!important}
+.game-grid .game-card>.game-surface{display:block;position:absolute;inset:-1px;overflow:hidden;border-radius:inherit;border:1px solid var(--glass-border);background:rgba(255,255,255,.03);transform-origin:50% 70%;transition:transform .3s var(--bezier),box-shadow .3s var(--bezier),border-color .18s ease-out}
+.game-grid .game-card>.game-info{position:relative}
+body.glass-enhanced .game-grid .game-surface{background:#ffffff0e;border-color:#ffffff30;box-shadow:inset 0 1px 0 #ffffff0e}
+body[data-theme=light] .game-grid .game-surface{background:#ffffffbd;border-color:#33415529}
+body[data-card-style=framed] .game-grid .game-surface{background:rgba(var(--accent-rgb),.055);border-color:rgba(var(--accent-rgb),.48);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.08),0 8px 25px #0003}
+body[data-card-style=minimal] .game-grid .game-surface{background:#ffffff05;border-color:#ffffff1a;box-shadow:none}
+body[data-theme=light][data-card-style=minimal] .game-grid .game-surface{background:#ffffffb3;border-color:#33415524}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not(.bulk-mode):not(.moving-library-card) .game-grid .game-card:not(.dragging):not(.drag-over):hover>.game-surface{transform:scale(var(--frame-scale,1.05));border-color:rgba(var(--accent-rgb),.38);box-shadow:0 20px 40px var(--frame-shadow,#000a)}
+ body[data-card-motion=subtle]{--frame-scale:1.018}
+ body[data-card-motion=off]{--frame-scale:1;--frame-shadow:transparent}
+ body[data-theme=light]{--frame-shadow:#1f293724}
+}
+#bulkBar #bulkAll{font-size:12px;padding:8px 10px;background:transparent}
+#bulkBar #bulkAll:hover{background:#8882}
+@media(max-width:480px){#bulkBar:not([hidden]){display:grid;grid-template-columns:1fr 1fr;text-align:center}#bulkBar #bulkAll{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -1777,7 +1798,7 @@ body #movingCardPreview.game-card{position:fixed!important;z-index:2147483646!im
 
     <button id="jumpBtn" aria-expanded="false" aria-label="Przejdź do sekcji" title="Przejdź do sekcji"><i class="fa-solid fa-list-ul"></i></button><nav id="jumpMenu" hidden></nav>
 <dialog id="copiesDialog" aria-labelledby="copiesTitle"><h3 id="copiesTitle"></h3><p id="copiesHelp"></p><div id="copyList" aria-live="polite"></div><button id="copiesClose" type="button" autofocus>Zamknij</button></dialog>
-<div id="bulkBar" hidden role="region" aria-label="Usuwanie"><span id="bulkCount" role="status"></span><button id="bulkCancel" type="button">Anuluj</button><button id="bulkDelete" type="button" disabled>Usuń</button></div>
+<div id="bulkBar" hidden role="region" aria-label="Usuwanie"><span id="bulkCount" role="status"></span><button id="bulkAll" type="button">Zaznacz wszystko</button><button id="bulkCancel" type="button">Anuluj</button><button id="bulkDelete" type="button" disabled>Usuń</button></div>
 <dialog id="bulkConfirm" aria-labelledby="bulkQuestion"><h3 id="bulkQuestion"></h3><ul id="bulkTitles"></ul><footer><button type="button" id="bulkNo" autofocus>Anuluj</button><button type="button" id="bulkYes">Usuń</button></footer></dialog>
 <div id="toastStack" aria-live="polite" aria-relevant="additions removals" aria-label="Powiadomienia biblioteki"></div>
 
@@ -2274,6 +2295,7 @@ if (!validSortModes.includes(value)) return;
             document.body.dataset.playingSection = valid;
             localStorage.setItem('g4_xddd212245_v9_playing_section', valid);
             updateOptionGroup('[data-playing-section-option]', 'playingSectionOption', valid);
+if(document.body.classList.contains("bulk-mode"))refreshBulkScope();
         }
         function applyCardShape(value) {
             const valid = cardShapeOptions.some(option => option.id === value) ? value : 'classic';
@@ -2532,6 +2554,30 @@ activeQuery?.abort();selectedRequest?.abort()
         const bulkIds=new Set(),bulkLists=['toPlay','playing','completed'];
         const bulkEl=name=>document.getElementById('bulk'+name);
         let bulkActive=false,bulkOwner=null;
+let bulkScope=[];
+function visibleBulkCards(){
+ return Array.from(document.querySelectorAll('.game-grid .game-card[data-id]')).filter(card=>card.dataset.type!=='playing'||document.body.dataset.playingSection!=='off');
+}
+function refreshBulkScope(){
+ bulkScope=visibleBulkCards();
+ const valid=new Set(bulkScope.map(card=>card.dataset.id));
+ for(const id of bulkIds)if(!valid.has(id))bulkIds.delete(id);
+ paintBulkSelection();
+}
+function paintBulkSelection(){
+ for(const button of document.querySelectorAll('.game-grid .bulkPick')){
+  const card=button.parentElement,selected=bulkIds.has(card.dataset.id);
+  card.classList.toggle('picked',selected);
+  button.setAttribute('aria-pressed',String(selected));
+ }
+ bulkLabels();
+}
+bulkEl('All').onclick=()=>{
+ if(!bulkActive||bulkOwner!==state||bulkEl('Confirm').open)return;
+ if(bulkIds.size===bulkScope.length)bulkIds.clear();
+ else for(const card of bulkScope)bulkIds.add(card.dataset.id);
+ paintBulkSelection();
+};
         function bulkLabels(){
             bulkEl('Label').textContent=uiLabel('Usuwanie wielu kart','Remove multiple titles');
             bulkEl('Bar').setAttribute('aria-label',uiLabel('Usuwanie','Remove titles'));
@@ -2539,6 +2585,10 @@ activeQuery?.abort();selectedRequest?.abort()
             for(const id of ['No','Cancel'])bulkEl(id).textContent=uiLabel('Anuluj','Cancel');
             for(const id of ['Delete','Yes'])bulkEl(id).textContent=uiLabel('Usuń','Remove');
             bulkEl('Delete').disabled=!bulkIds.size;
+ const all=bulkEl('All');
+ all.disabled=!bulkScope.length;
+ all.textContent=bulkIds.size&&bulkIds.size===bulkScope.length?uiLabel('Odznacz wszystko','Deselect all'):uiLabel('Zaznacz wszystko','Select all');
+ all.title=uiLabel('Tylko widoczne karty','Visible cards only');
         }
         function decorateBulkCard(card){
             if(!bulkActive)return;
@@ -2559,7 +2609,7 @@ activeQuery?.abort();selectedRequest?.abort()
         }
         function finishBulk(){
             if(!bulkActive)return;
-            bulkActive=false;bulkOwner=null;bulkIds.clear();
+            bulkActive=false;bulkOwner=null;bulkIds.clear();bulkScope=[];
             document.body.classList.remove('bulk-mode');
             bulkEl('Bar').hidden=true;
             bulkEl('Confirm').close();bulkEl('Titles').replaceChildren();
@@ -2575,13 +2625,13 @@ activeQuery?.abort();selectedRequest?.abort()
             document.getElementById('profileToggle').setAttribute('aria-expanded','false');
             if(bulkActive){finishBulk();return}
             if(!window.accountAuthResolved)return;
-            if(!document.querySelector('.game-grid .game-card[data-id]')){
+if(!visibleBulkCards().length){
                 showUndoToast(uiLabel('Brak widocznych kart w bibliotece','No visible library titles'));return;
             }
             toggleJump(false);bulkActive=true;bulkOwner=state;
             document.body.classList.add('bulk-mode');bulkEl('Bar').hidden=false;
             document.querySelectorAll('.game-grid .game-card[data-id]').forEach(decorateBulkCard);
-            bulkLabels();bulkEl('Cancel').focus({preventScroll:true});
+refreshBulkScope();bulkEl("Cancel").focus({preventScroll:true});
         };
         bulkEl('Cancel').onclick=finishBulk;
         bulkEl('No').onclick=()=>bulkEl('Confirm').close();
@@ -3920,14 +3970,14 @@ function cardMarkup(g,index,type){
 
                 return `
                 <div class="game-card" data-id="${g.id}" data-type="${type}" draggable="false" onclick="openGameDetails('${g.id}', '${type}', event)">
-                    <div class="img-box">
+                    <div class="game-surface"><div class="img-box">
                         <img src="${safeText(optimizeImg(imageUrl))}" class="main-img" alt="${safeText(g.name)}" loading="lazy" decoding="async" draggable="false">
                         <div class="card-overlay">
                             ${cardActions}
                             <button class="action-btn" title="Usuń grę" aria-label="Usuń grę" onclick="removeGame('${g.id}', '${type}', event)"><i class="fa-solid fa-trash-can" style="color:#ef4444"></i></button>
                         </div>
                     </div>
-                    <div class="game-info">
+                    </div><div class="game-info">
                         ${platformAndRelease}
                         <div class="game-title" title="${safeText(g.name)}">${safeText(g.name)}</div>
                         ${playingMeta}
@@ -3992,6 +4042,7 @@ card.addEventListener('pointerdown',beginPointerDrag);card.addEventListener('dra
             renderGrid('toPlayGrid', state.toPlay, 'toPlay');
             renderGrid('playingGrid', state.playing, 'playing');
             renderGrid('completedGrid', state.completed, 'completed');
+if(document.body.classList.contains("bulk-mode"))refreshBulkScope();
             updateStats();
             updateTimeSensitiveLabels();
 afterV()
