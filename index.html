@@ -1455,7 +1455,7 @@ body[data-card-motion=full] .game-card:not(.dragging):not(.drag-over):hover{tran
 
 
 .google-g{width:19px;height:19px;flex-shrink:0}
-#vExtras{margin:0 1.8rem 1.1rem;font-size:.81rem}
+:is(#vExtras,#seriesV){margin:0 1.8rem 1.1rem;font-size:.81rem}
 .vtime{background:linear-gradient(110deg,rgba(var(--accent-rgb),.13),rgba(var(--accent-rgb),.035));border:1px solid rgba(var(--accent-rgb),.3);border-radius:1rem;display:flex;padding:.85rem 0;margin:.6rem 0}
 .vtime>div{flex:1;text-align:center;padding:0 .2rem;display:grid;align-content:center;gap:.28rem}.vtime>div+div{border-left:1px solid var(--glass-border)}.vtime b{font-size:1.05rem;color:var(--accent)}
 .vmuted{color:var(--text-dim);font-size:.74rem;line-height:1.55}
@@ -1467,7 +1467,7 @@ body[data-card-motion=full] .game-card:not(.dragging):not(.drag-over):hover{tran
 .vtile:hover img,.vtile:hover .vcover{outline:2px solid var(--accent);outline-offset:-2px}
 .vtile>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vtile small{font-size:.7rem;color:var(--accent)}
-
+.sugg-item .metaV{font-size:.8rem;color:var(--text-dim);margin-top:.2rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sugg-item .vcover{width:3.5rem;flex-shrink:0}.sugg-item[aria-busy],.vtile[aria-busy]{cursor:progress}#seriesV:empty{display:none}
 
 
 
@@ -1478,8 +1478,8 @@ body[data-card-motion=full] .game-card:not(.dragging):not(.drag-over):hover{tran
 
 
 
-#vExtras .vSection summary{display:list-item}
-#vExtras .vSection summary:hover{border-color:var(--accent)}
+:is(#vExtras,#seriesV) .vSection summary{display:list-item}
+:is(#vExtras,#seriesV) .vSection summary:hover{border-color:var(--accent)}
 #vSync[data-problem=true]{font-size:.77rem}
 #scopeV:focus-visible,.vBtn:focus-visible,.vtile:focus-visible{outline:2px solid var(--accent)}
 
@@ -1498,7 +1498,7 @@ body[data-card-motion=full] .game-card:not(.dragging):not(.drag-over):hover{tran
 
 #scopeV{font-size:.77rem;padding:7px 6px;background:rgba(var(--accent-rgb),.09)}
 #vRetry[hidden]{display:none!important}
-@media(max-width:700px){#vExtras{margin:0 .8rem 1rem}.vtime{font-size:.68rem}.search-box .search-input{font-size:.75rem}#scopeV{font-size:.7rem}}
+@media(max-width:700px){:is(#vExtras,#seriesV){margin:0 .8rem 1rem}.vtime{font-size:.68rem}.search-box .search-input{font-size:.75rem}#scopeV{font-size:.7rem}}
 
 
 </style>
@@ -1539,7 +1539,7 @@ body[data-card-motion=full] .game-card:not(.dragging):not(.drag-over):hover{tran
                     <div id="detailsDescription" class="details-description"></div>
                 </div>
             </div>
-<div id="vExtras"></div>
+<div id="vExtras"></div><div id="seriesV"></div>
             <div class="details-media-grid">
                 <section class="details-media-section" aria-label="Galeria zrzutów ekranu">
                     <div class="media-section-head">
@@ -2438,14 +2438,14 @@ const toastItems = [];
             }
         });
 
-        const NEW_API = String(window.ORBITA_WORKER||'').trim(); const WORKER_URL = NEW_API || 'https://xddd.oliwier16056.workers.dev';
+const WORKER_URL=String(window.ORBITA_WORKER||'').trim().replace(/\/+$/,'')||'https://xddd-test.oliwier16056.workers.dev'
 
 let state={toPlay:[],playing:[],completed:[]};
         state.toPlay = Array.isArray(state.toPlay) ? state.toPlay : [];
         state.playing = Array.isArray(state.playing) ? state.playing : [];
         state.completed = Array.isArray(state.completed) ? state.completed : [];
         
-        let currentSearchData = [];
+
         let pendingGame = null;
         let pendingDeleteId = null;
         let pendingDeleteList = null;
@@ -2506,7 +2506,7 @@ let debounceTimer,activeQuery;
             document.getElementById('searchLoader').style.display = 'none';
             document.getElementById('searchInput').value = '';
             clearTimeout(debounceTimer);
-activeQuery?.abort();
+activeQuery?.abort();selectedRequest?.abort()
             searchCloseTimer = setTimeout(() => {
                 header.classList.remove('search-open', 'search-closing');
                 document.getElementById('searchContainer').setAttribute('aria-hidden', 'true');
@@ -2991,131 +2991,95 @@ if (snapshot.type === 'deleted-game') {
         const suggBox = document.getElementById('suggestions');
         const loader = document.getElementById('searchLoader');
 
-        searchInput.addEventListener('input', (e) => {
-            const val = e.target.value.trim();
-clearTimeout(debounceTimer);activeQuery?.abort();
-if(V('scopeV').value==='local'){localSearch(val);return} suggBox.replaceChildren();suggBox.style.display='none'
-            if (val.length < 2) { 
-                suggBox.style.display = 'none'; 
-                loader.style.display = 'none';
-                return; 
-            }
-            
-            loader.style.display = 'block';
-const request=activeQuery=new AbortController();
-            debounceTimer = setTimeout(async () => {
-                try {
-                    const res = await fetch(WORKER_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
-body:val,signal:request.signal
-                    });
-if(!res.ok)throw Error('HTTP '+res.status);
-                    const games = await res.json();
-if(request.signal.aborted)return;
-                    if (!res.ok) throw new Error((games && (games.error || games.details)) || `HTTP ${res.status}`);
-                    currentSearchData = Array.isArray(games) ? games : [];
-
-                    // Ujednolicamy tytuły (interpunkcja i słowo „the” nie powinny psuć dopasowania).
-                    const normalizeGameTitle = value => String(value || '')
-                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                        .toLocaleLowerCase('en')
-                        .replace(/&/g, ' and ')
-                        .replace(/[^a-z0-9]+/g, ' ')
-                        .replace(/\bthe\b/g, ' ')
-                        .replace(/\s+/g, ' ').trim();
-                    const queryKey = normalizeGameTitle(val);
-                    const canonicalAliases = {
-                        'gta': 'grand theft auto',
-                        'gta 5': 'grand theft auto v', 'gta v': 'grand theft auto v', 'gta 5 enhanced': 'grand theft auto v enhanced',
-                        'gta 4': 'grand theft auto iv', 'gta iv': 'grand theft auto iv',
-                        'gta 6': 'grand theft auto vi', 'gta vi': 'grand theft auto vi',
-                        'gta san andreas': 'grand theft auto san andreas',
-                        'gta vice city': 'grand theft auto vice city',
-                        'spider man miles morales': 'marvels spider man miles morales',
-                        'marvels spider man miles morales': 'marvels spider man miles morales'
-                    };
-                    const targetTitle = normalizeGameTitle(canonicalAliases[queryKey] || val);
-                    const genericGtaSearch = queryKey === 'gta';
-                    const asksForEdition = /\b(deluxe|ultimate|definitive|launch|steelbook|limited|collector|collectors|enhanced|gold|complete|premium|edition)\b/i.test(val);
-                    const editionPattern = /\b(deluxe|ultimate|definitive|launch|steelbook|limited|collector'?s?|collectors|enhanced|gold|complete|premium|special|day one)\b/i;
-                    const gtaMainGames = [
-                        'grand theft auto vi', 'grand theft auto v', 'grand theft auto iv',
-                        'grand theft auto san andreas', 'grand theft auto vice city',
-                        'grand theft auto iii', 'grand theft auto liberty city stories',
-                        'grand theft auto vice city stories', 'grand theft auto chinatown wars',
-                        'grand theft auto advance', 'grand theft auto'
-                    ];
-                    const scoreSearchResult = game => {
-                        const title = normalizeGameTitle(game.name);
-                        const hasEdition = editionPattern.test(String(game.name || '')) && !asksForEdition;
-                        const editionPenalty = hasEdition ? 30 : 0;
-                        if (genericGtaSearch) {
-                            const mainIndex = gtaMainGames.findIndex(main => title === main || title.startsWith(main + ' '));
-                            if (mainIndex >= 0) {
-                                const exactBasePenalty = title === gtaMainGames[mainIndex] ? 0 : 5;
-                                return mainIndex * 10 + exactBasePenalty + editionPenalty;
-                            }
-                            return 100 + (title.includes('grand theft auto') ? 0 : 50) + editionPenalty;
-                        }
-                        let score = title === targetTitle ? 0 :
-                            title.startsWith(targetTitle + ' ') ? 10 :
-                            title.includes(targetTitle) ? 20 :
-                            targetTitle.includes(title) && title.length > 4 ? 25 : 40;
-                        // Spider-Man i niektóre inne tytuły mają prefiks marki, który nie powinien obniżać dopasowania.
-                        const titleWithoutBrand = title.replace(/^(marvels |ubisoft presents |telltale games )/, '');
-                        const targetWithoutBrand = targetTitle.replace(/^(marvels |ubisoft presents |telltale games )/, '');
-                        if (titleWithoutBrand === targetWithoutBrand) score = Math.min(score, 1);
-                        else if (titleWithoutBrand.startsWith(targetWithoutBrand + ' ')) score = Math.min(score, 11);
-                        return score + editionPenalty + (game.version_parent ? 100 : 0);
-                    };
-                    currentSearchData = currentSearchData.map((game, originalIndex) => ({
-                        game, originalIndex, score: scoreSearchResult(game) + (normalizeGameTitle(game.name)===targetTitle ? -500 : 0) + (!asksForEdition && /\b(edition|bundle|pack|season pass|expansion|remaster(ed)?|enhanced|dlc)\b/i.test(game.name) ? 65 : 0) + (!asksForEdition&&game.parent_game?40:0),
-                        rating: Number(game.total_rating_count||game.rating_count||0)*100+Number(game.rating||game.aggregated_rating||0)
-                    })).sort((a,b) => a.score - b.score || b.rating - a.rating || a.originalIndex - b.originalIndex).map(x => x.game);
-                    
-                    if(!asksForEdition){const seen=new Set();currentSearchData=currentSearchData.filter(g=>{const k=normalizeGameTitle(g.name);if(seen.has(k))return false;seen.add(k);return true})} if (currentSearchData.length === 0) {
-                        suggBox.innerHTML = `<div class="sugg-empty">Brak wyników wyszukiwania</div>`;
-                    } else {
-                        suggBox.innerHTML = currentSearchData.map((g, i) => {
-                            const imgUrl = g.cover && g.cover.url ? g.cover.url : (g.screenshots && g.screenshots[0] ? g.screenshots[0].url : '');
-                            const ratingValue = Number(g.rating ?? g.aggregated_rating);
-                            
-                            let ratingText = Number.isFinite(ratingValue) && ratingValue > 0
-                                ? `⭐ ${Math.round(ratingValue)}/100`
-                                : 'Brak oceny';
-
-                            if (g.first_release_date) {
-                                const releaseYear = new Date(g.first_release_date * 1000).getFullYear();
-                                if (releaseYear) {
-                                    ratingText += ` &nbsp;|&nbsp; 📅 ${releaseYear}`;
-                                }
-                            }
-
-                            return `
-                            <div class="sugg-item" onclick="openPlatformModal(${i})">
-                                <img src="${safeText(optimizeImg(imgUrl))}" alt="${safeText(g.name)}" loading="lazy">
-                                <div>
-                                    <div style="font-weight:800; font-size:1rem;">${safeText(g.name)}</div>
-                                    <div style="font-size:0.8rem; color:var(--text-dim); margin-top:0.2rem;">${ratingText}</div>
-                                </div>
-                            </div>`;
-                        }).join('');
-                    }
-labelResults();
-                    suggBox.style.display = 'flex';
-                } catch (err) { 
-if(request.signal.aborted)return;                    console.error(err); 
-                    suggBox.innerHTML = `<div class="sugg-empty">Błąd pobierania danych: ${safeText(err.message || 'sprawdź Workera')}</div>`;
-                    suggBox.style.display = 'flex';
-                } finally { 
-if(request===activeQuery)loader.style.display='none';
-                }
-            }, 300);
-        });
+let detailRequest,selectedRequest
+function endRelated(){
+ detailRequest?.abort();selectedRequest?.abort()
+ V('seriesV').replaceChildren()
+}
+async function requestV(action,payload,signal){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),19000)
+ const abort=()=>controller.abort()
+ if(signal?.aborted)abort()
+ signal?.addEventListener('abort',abort,{once:true})
+ try{
+  const res=await fetch(WORKER_URL+'/'+action,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload),signal:controller.signal})
+  if(!res.ok)throw Error(String(res.status))
+  return await res.json()
+ }finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort)}
+}
+function errV(e){
+ return e.message==='429'?L('Limit zapytań. Spróbuj za chwilę.','Rate limit. Try again shortly.'):L('Nie udało się pobrać danych gry.','Could not load game data.')
+}
+async function selectV(item,btn,source){
+ if(bulkActive||source?.aborted)return
+ const owned=item.memberIds?groupV(item):vFind(item)
+ if(owned){jumpV(owned);return}
+ selectedRequest?.abort()
+ const sel=selectedRequest=new AbortController()
+ btn.disabled=true;btn.setAttribute('aria-busy','true')
+ try{
+  const rows=await requestV('game',{id:item.id},sel.signal)
+  if(sel.signal.aborted||source?.aborted||!btn.isConnected)return
+  const g=rows.find(x=>x.id===item.id&&x.name)
+  if(!g)throw Error()
+  if(V('detailsModal').dataset.activeGame)closeGameDetails()
+  window.openPlatformModal(0,g)
+ }catch(e){if(!sel.signal.aborted&&!source?.aborted)showUndoToast(errV(e))}
+ finally{btn.disabled=false;btn.removeAttribute('aria-busy')}
+}
+searchInput.addEventListener('input',()=>{
+ const query=searchInput.value.trim()
+ clearTimeout(debounceTimer);activeQuery?.abort();selectedRequest?.abort()
+ suggBox.replaceChildren();suggBox.style.display='none';loader.style.display='none'
+ if(V('scopeV').value==='local'){localSearch(query);return}
+ if(query.length<2)return
+ const req=activeQuery=new AbortController()
+ const current=()=>!req.signal.aborted&&req===activeQuery&&searchInput.value.trim()===query
+ loader.style.display='block'
+ const seen=new Set()
+ async function page(offset,more){
+  if(more)more.disabled=true
+  try{
+   const data=await requestV('search',{query,offset},req.signal)
+   if(!current())return
+   if(!Array.isArray(data.items))throw Error()
+   more?.remove()
+   const fragment=document.createDocumentFragment()
+   for(const g of data.items){
+    if(seen.has(g.id))continue
+    seen.add(g.id)
+    const b=vBtn('',()=>selectV(g,b,req.signal)),col=vNode('div',''),name=vNode('div','sugg-name',g.name)
+    b.className='sugg-item';name.style.fontWeight='800'
+    const rating=g.rating||g.aggregated_rating,year=g.first_release_date?new Date(g.first_release_date*1000).getUTCFullYear():null
+    const platform=(g.platforms||[]).map(x=>x.name).filter(Boolean).join(', ')
+    const description=[rating?'⭐ '+Math.round(rating)+'/100':L('Brak oceny','No rating'),year&&'📅 '+year,g.version_title||g.game_type?.type,platform].filter(Boolean).join(' · ')
+    const meta=vNode('div','metaV',description);b.title=g.name+' · '+description
+    col.append(name,meta)
+    const local=vFind(g)
+    if(local)col.append(vNode('small','vtag',L('W bibliotece','In library')+' · '+local.platform))
+    b.append(vImg(g.cover),col);fragment.append(b)
+   }
+   if(!seen.size)fragment.append(vNode('div','sugg-empty',L('Brak wyników wyszukiwania','No results')))
+   if(Number.isInteger(data.next)&&data.next>offset){
+    const next=vBtn(L('Pokaż więcej','Show more')+' · '+seen.size+' / '+data.total,()=>page(data.next,next))
+    fragment.append(next)
+   }
+   suggBox.append(fragment);suggBox.style.display='flex'
+   if(!offset)suggBox.scrollTop=0
+  }catch(e){
+   if(!current())return
+   if(more){more.disabled=false;more.textContent=errV(e)+' '+L('Ponów','Retry')}
+   else{
+    const retry=vBtn(errV(e)+' '+L('Ponów','Retry'),()=>searchInput.dispatchEvent(new Event('input')))
+    suggBox.replaceChildren(retry);suggBox.style.display='flex'
+   }
+  }finally{if(current())loader.style.display='none'}
+ }
+ debounceTimer=setTimeout(()=>page(0),350)
+})
 
         window.openPlatformModal = function(index,provided) {
-            const game = provided||currentSearchData[index];
+const game=provided;
             if (!game) return;
             pendingGame = game;
             document.getElementById('modalGameName').innerText = game.name;
@@ -3322,7 +3286,7 @@ const duplicate=vFind(pendingGame);if(duplicate){closeModal();jumpV(duplicate);r
         };
 
         function renderGameDetails(game) {
-vExtra(game);
+vExtra(allGames().find(x=>x.id===game.id)||game);
             const cover = game.coverUrl || (Array.isArray(game.screenshots) && game.screenshots.length ? game.screenshots[0] : '');
             document.getElementById('detailsCover').src = optimizeImg(cover);
             document.getElementById('detailsHeading').textContent = game.name || 'Nieznana gra';
@@ -3410,52 +3374,13 @@ modal.scrollTop=0;modal.firstElementChild.scrollTop=0;
                 if (modal.dataset.activeGame === `${type}:${id}` && modal.style.display === 'flex') modal.classList.add('modal-opening');
             });
 
-            // Starsze wpisy nie mają jeszcze rozszerzonych danych — dociągamy je z Workera bez potrzeby usuwania gry.
-            const needsMetadata = !game.metadataFetched && (!game.igdbId || !game.releaseDate || !getAvailablePlatformNames(game).length ||
-                (!game.summary && !game.storyline) || !Array.isArray(game.videos));
-            if (!needsMetadata) return;
-            if (!game.summary && !game.storyline) document.getElementById('detailsDescription').textContent = 'Pobieram opis z IGDB…';
-            try {
-                const response = await fetch(WORKER_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:game.name });
-                if (!response.ok) throw new Error('Worker HTTP ' + response.status);
-                const results = await response.json();
-                if (!Array.isArray(results) || !results.length) throw new Error('Brak wyników');
-                const target = String(game.name || '').trim().toLocaleLowerCase('pl');
-                const matched = game.igdbId ? results.find(g=>Number(g.id)===Number(game.igdbId)) : results.find(g => String(g.name || '').trim().toLocaleLowerCase('pl') === target) ||
-                    results.find(g => String(g.name || '').toLocaleLowerCase('pl').includes(target)) || results[0];
-                if (!matched) return;
-                game.igdbId = matched.id || game.igdbId || null;
-                game.coverUrl = (matched.cover && matched.cover.url) || game.coverUrl || '';
-                if (matched.first_release_date) game.releaseDate = game.first_release_date = matched.first_release_date;
-                if (Array.isArray(matched.platforms) && matched.platforms.length) {
-                    game.availablePlatforms = matched.platforms.map(p => typeof p === 'string' ? p : p && p.name).filter(Boolean);
-                }
-                if (Array.isArray(matched.genres) && matched.genres.length) game.genres = matched.genres.map(g => typeof g === 'string' ? g : g.name).filter(Boolean);
-                if (matched.summary) game.summary = matched.summary;
-                if (matched.storyline) game.storyline = matched.storyline;
-                if (Array.isArray(matched.videos)) game.videos = matched.videos;
-                if (matched.rating || matched.aggregated_rating) game.rating = matched.rating || matched.aggregated_rating;
-                game.metadataFetched = true;
-                if (Array.isArray(matched.screenshots) && matched.screenshots.length) {
-                    const extras = matched.screenshots.map(sh => typeof sh === 'string' ? sh : sh && sh.url).filter(Boolean);
-                    const existing = Array.isArray(game.screenshots) ? game.screenshots : [];
-                    game.galleryImages = [...new Set([...(Array.isArray(game.galleryImages) ? game.galleryImages : []), ...extras])];
-                    game.screenshots = [...new Set([...(game.coverUrl ? [game.coverUrl] : []), ...existing, ...extras])];
-                }
-                saveOnly();
-                if (modal.dataset.activeGame === `${type}:${id}` && modal.style.display === 'flex') renderGameDetails(game);
-            } catch (error) {
-                console.warn('Nie udało się uzupełnić metadanych gry:', error);
-                if (modal.dataset.activeGame === `${type}:${id}` && modal.style.display === 'flex') {
-                    if (!game.summary && !game.storyline) document.getElementById('detailsDescription').textContent = 'Nie udało się pobrać opisu. Sprawdź, czy nowy Worker został wdrożony.';
-                }
-            }
+relatedV(game)
         };
         let detailsCloseTimer = null;
         window.closeGameDetails = () => {
             const modal = document.getElementById('detailsModal');
             if (!modal || getComputedStyle(modal).display === 'none' || modal.classList.contains('modal-closing')) return;
-            clearTimeout(detailsCloseTimer);
+endRelated();clearTimeout(detailsCloseTimer);
             modal.classList.remove('modal-opening');
             modal.classList.add('modal-closing');
             modal.dataset.activeGame = '';
@@ -4122,11 +4047,15 @@ state = imported;
 const V=id=>document.getElementById(id),L=uiLabel
 const allGames=()=>[...state.toPlay,...state.playing,...state.completed]
 const vCfg={editions:true,series:true,dlc:true,companies:true,times:true,updates:true}
-const vApi=NEW_API
+const vApi=WORKER_URL
 const vLocal=location.protocol==='file:'
 const vKeys=['toPlay','playing','completed']
 const vTitle=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]/g,'')
-const vFind=item=>allGames().find(g=>g.igdbId&&item.id?String(g.igdbId)===String(item.id):vTitle(g.name)===vTitle(item.name))
+const vFind=item=>allGames().find(g=>g.igdbId&&Number(g.igdbId)===item.id)
+function groupV(item){
+ const ids=new Set([item.id,...item.memberIds])
+ return allGames().filter(g=>ids.has(Number(g.igdbId))).sort((a,b)=>Number(a.igdbId)-Number(b.igdbId)||String(a.id).localeCompare(String(b.id)))[0]
+}
 let syncState='guest',syncTime=0
 const vNode=(tag,cls='',str='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=str;return e}
 function vBtn(text,action){let b=vNode('button','vBtn',text);b.type='button';b.onclick=e=>{e.stopPropagation();action(e)};return b}
@@ -4167,14 +4096,7 @@ function localSearch(val){
  if(!hits.length)suggBox.append(vNode('div','sugg-empty',L('Brak wyników w bibliotece','No library matches')))
  suggBox.style.display='flex'
 }
-function labelResults(){
- const ids=new Map(allGames().filter(g=>g.igdbId).map(g=>[Number(g.igdbId),g]))
- suggBox.querySelectorAll('.sugg-item').forEach((b,i)=>{
- const g=ids.get(Number(currentSearchData[i]?.id))||allGames().find(g=>!g.igdbId&&vTitle(g.name)===vTitle(currentSearchData[i]?.name))
- b.tabIndex=0;b.setAttribute('role','button');b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();b.click()}}
- if(g){b.lastElementChild.append(vNode('small','vtag',L('W bibliotece','In library')+' · '+g.platform));b.onclick=()=>jumpV(g)}
- })
-}
+
 V('scopeV').onchange=()=>{searchInput.dispatchEvent(new Event('input'));searchInput.focus()}
 function vTranslate(){
  for(const [id,pl,en] of [['sortControl','Sortowanie biblioteki','Sort library'],['themeControl','Motywy kolorystyczne','Color themes'],['profileControl','Konto','Account'],['settingsControl','Ustawienia wyglądu','Appearance settings']])V(id).dataset.tooltip=L(pl,en)
@@ -4187,34 +4109,52 @@ function vTranslate(){
 
 
 
-const vMeta=new Map(),vLoading=new Map()
+const vMeta=new Map()
 function infoV(g){return vMeta.get(Number(g.igdbId))||{}}
 function timesV(g){return infoV(g).time}
 function durationV(n){if(!(n>0))return '—';const m=Math.round(n/60);return (m>=60?Math.floor(m/60)+L(' godz.',' h')+' ':'')+(m%60?m%60+' min':'')}
 const dateV=t=>new Date(t*1000).toLocaleDateString(appLanguage==='en'?'en-GB':'pl-PL')
-async function oldSearch(term){
- if(!term)return []
- if(!vLoading.has(term))vLoading.set(term,fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:term,signal:AbortSignal.timeout(9000)}).then(r=>r.ok?r.json():Promise.reject(Error(r.status))).then(list=>Array.isArray(list)?list:[]).catch(()=>{vLoading.delete(term);return []}))
- return vLoading.get(term)
-}
 async function extraV(data){
- const res=await fetch(vApi,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data),signal:AbortSignal.timeout(14000)})
- if(!res.ok)throw Error('IGDB '+res.status)
- const result=await res.json();if(!Array.isArray(result))throw Error('Format IGDB');return result
+ const rows=await requestV(data.action,data)
+ if(!Array.isArray(rows))throw Error('Format IGDB')
+ return rows
 }
 function tileV(item){
- let has=vFind(item),btn=vBtn('',async()=>{
- if(bulkActive)return
- let existing=vFind(item)
- if(existing){if(V('detailsModal').dataset.activeGame)closeGameDetails();jumpV(existing);return}
- let hit=item
- if(!item.platforms){btn.disabled=true;const matches=await extraV({action:'game',id:item.id}).catch(()=>[]);btn.disabled=false;hit=matches.find(x=>x.id===item.id);if(!hit){showUndoToast(L("Nie udało się pobrać platform gry","Could not fetch platforms"));return}}
- if(V('detailsModal').dataset.activeGame)closeGameDetails()
- window.openPlatformModal(0,hit)
- })
- btn.className='vtile';btn.title=item.name
- btn.append(vImg(item.cover),vNode('span','sugg-name',item.name),vNode('small','',has?L('W bibliotece','In library'):item.first_release_date?dateV(item.first_release_date):L('Dodaj','Add')))
+ const local=item.memberIds?groupV(item):vFind(item)
+ const scope=detailRequest?.signal
+ const btn=vBtn('',()=>selectV(item,btn,scope))
+ btn.className='vtile';btn.title=local?.name||item.name
+ const text=local?[L('W bibliotece','In library'),local.platform].filter(Boolean).join(' · '):item.first_release_date?dateV(item.first_release_date):L('Dodaj','Add')
+ btn.append(vImg(local?.coverUrl||local?.screenshots?.[0]||item.cover),vNode('span','sugg-name',btn.title),vNode('small','',text))
  return btn
+}
+async function relatedV(game){
+ endRelated()
+ const req=detailRequest=new AbortController(),id=Number(game.igdbId)
+ if(!Number.isSafeInteger(id)||id<1)return
+ const alive=()=>detailRequest===req&&!req.signal.aborted
+ const section=V('seriesV')
+ if(vCfg.series)requestV('series',{id},req.signal).then(items=>{
+  if(alive()&&Array.isArray(items))addSeries(section,L('Z tej samej serii','From the same series'),items)
+ }).catch(e=>{
+  if(alive())section.replaceChildren(vBtn(L('Nie udało się pobrać serii · Ponów','Series unavailable · Retry'),()=>relatedV(game)))
+ })
+ if(game.metadataFetched||game.summary&&game.releaseDate&&getAvailablePlatformNames(game).length&&Array.isArray(game.videos))return
+ try{
+  const list=await requestV('game',{id},req.signal)
+  if(!alive())return
+  const g=list.find(x=>x.id===id)
+  if(!g)return
+  const view={...game}
+  if(!view.summary&&!view.storyline&&!view.description)view.summary=g.summary||g.storyline
+  if(!view.releaseDate&&!view.first_release_date)view.releaseDate=g.first_release_date
+  if(!getAvailablePlatformNames(game).length)view.availablePlatforms=g.platforms?.map(x=>x.name)||[]
+  if(!view.genres?.length)view.genres=g.genres?.map(x=>x.name)||[]
+  if(!view.videos?.length)view.videos=g.videos||[]
+  if(!view.galleryImages?.length&&!view.screenshots?.length)view.galleryImages=g.screenshots?.map(x=>x.url)||[]
+  if(!view.coverUrl&&!view.screenshots?.length)view.coverUrl=g.cover?.url
+  renderGameDetails(view)
+ }catch{/* Zachowaj lokalny widok. */}
 }
 function addSeries(parent,title,items,open=false){
  if(!items?.length)return
@@ -4236,9 +4176,9 @@ function vExtra(g){
  box.append(row,vNode('div','vmuted',L('Szacunek IGDB','IGDB estimate')+(timing.count?' · '+timing.count+L(' zgłoszeń',' submissions'):'')))
  } 
  let exclude=list=>[...new Map((list||[]).filter(x=>x?.name&&Number(x.id)!==id).map(x=>[x.id,x])).values()]
- if(vCfg.series)addSeries(box,L('Kolekcja','Collection'),exclude(meta.series))
+
  if(vCfg.dlc)addSeries(box,L('DLC i rozszerzenia','DLC and expansions'),exclude([...(meta.dlcs||[]),...(meta.expansions||[]),...(meta.standalone_expansions||[])]))
- if(vCfg.editions)addSeries(box,L('Remake’i i remastery','Remakes and remasters'),exclude([...(meta.remakes||[]),...(meta.remasters||[]),]))
+ if(vCfg.editions&&!vCfg.series)addSeries(box,L('Remake’i i remastery','Remakes and remasters'),exclude([...(meta.remakes||[]),...(meta.remasters||[]),]))
  const updates=eventsV(g)
  for(const u of updates)box.append(vBtn(u.text+'  ✓',()=>{ackV(g,u);vExtra(g);paintEvents()}))
 }
